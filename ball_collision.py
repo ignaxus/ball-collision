@@ -1,8 +1,15 @@
+"""
+Ball Collision Game
+A simple 2D ball collision game built with Python and pygame.
+
+Copyright (c) 2022-2026 Ignaxus
+Licensed under the Apache License, Version 2.0
+"""
+
 #import modules
 import sys
 import pygame
 from random import randint
-
 
 #class to control the game
 class Game:
@@ -19,6 +26,8 @@ class Game:
 		
 		self.score=0
 		self.sb=Score(self)
+
+		self.game_active = True
 
 	def operating_keydown_event(self,event):
 		if event.key==pygame.K_UP:
@@ -47,7 +56,10 @@ class Game:
 			if event.type==pygame.QUIT:
 				sys.exit()
 			elif event.type==pygame.KEYDOWN:
-				self.operating_keydown_event(event)
+				if event.key == pygame.K_r and not self.game_active:
+					self.reset_game()
+				else:
+					self.operating_keydown_event(event)
 			elif event.type==pygame.KEYUP:
 				self.operating_keyup_event(event)
 
@@ -58,15 +70,30 @@ class Game:
 		self.circle.rect_x=self.rect.rect_x
 		self.circle.rect_y=self.rect.rect_y
 
+	def reset_game(self):
+		self.rect = Rectangle(self)
+		self.circle = Circle(self)
+		self.score = 0
+		self.sb = Score(self)
+		self.game_active = True
+
 	def update_screen(self):
 		self.screen.fill(self.bg_colour)
-		self.rect.update_position()
-		self.rect.draw_rect()
-		self.adjust_position()
-		self.circle.update_position()
-		self.circle.draw_circle()
-		self.update_score()
-		self.sb.show_score()
+
+		if self.game_active:
+			self.rect.update_position()
+			self.adjust_position()
+			self.circle.update_position()
+			self.update_score()
+
+			self.rect.draw_rect()
+			self.circle.draw_circle()	
+			self.sb.show_score()
+
+		if not self.game_active:
+			self.over.prep_text(self)
+			self.over.draw_bg()
+			self.over.draw_text(self)
 
 	def run_game(self):
 		while True:
@@ -94,13 +121,13 @@ class Rectangle:
 
 	def update_position(self):
 		if self.moving_up and self.rect_y>=0:
-			self.rect_y-=1
+			self.rect_y-=0.5
 		if self.moving_down and self.rect_y<=600-self.width:
-			self.rect_y+=1
+			self.rect_y+=0.5
 		if self.moving_left and self.rect_x>=0:
-			self.rect_x-=1
+			self.rect_x-=0.5
 		if self.moving_right and self.rect_x<=1000-self.length:
-			self.rect_x+=1
+			self.rect_x+=0.5
 
 	def draw_rect(self):
 		self.rect=[self.rect_x,self.rect_y,self.length,self.width]
@@ -112,46 +139,39 @@ class Circle:
 	def __init__(self,game):
 		self.screen=game.screen
 		self.colour=60,60,60
+		self.rect=game.rect
+		self.game = game
 
 		self.radius=25
-		self.circle_x=randint(0,1000-self.radius)
-		self.circle_y=randint(0,300-self.radius)
+		self.circle_x=randint(self.radius,1000-self.radius)
+		self.circle_y=randint(self.radius,300-self.radius)
+		
+		self.x_speed=0.1
+		self.y_speed=0.1
 
-		self.x_speed=1
-		self.y_speed=1
-
-		self.rect_x=0
-		self.rect_y=0
-
-		self.rect=Rectangle(self)
 		self.collide=0
 
 	def wall_collision(self):
-		if self.circle_x==1000-self.radius or self.circle_x==0+self.radius:
+		if self.circle_x>=1000-self.radius or self.circle_x<=0+self.radius:
 			self.x_speed=-self.x_speed
-		if self.circle_y==0+self.radius:
+		if self.circle_y<=0+self.radius:
 			self.y_speed=-self.y_speed
 
-	def rect_y_collision(self):
-		Y_up=self.circle_y==self.rect_y-self.radius
-		Y_down=self.circle_y==self.rect_y+self.rect.width+self.radius
-		X=self.rect_x<=self.circle_x<=self.rect_x+self.rect.length
-		if Y_up and X:
+	def rect_collision(self):
+		Y= self.rect_y - self.radius<= self.circle_y<= self.rect_y + self.rect.width + self.radius
+		X = self.rect_x <= self.circle_x <= self.rect_x + self.rect.length
+		if Y and X:
 			self.y_speed=-self.y_speed
 			self.collide+=1
-		if Y_down and X:
-			self.y_speed=-self.y_speed
-			self.collide+=1
+		
 		if self.circle_y>=600-self.radius:
-			game.over.prep_text(game)
-			game.over.draw_bg()
-			game.over.draw_text(game)
+			self.game.game_active = False
 
 	def update_position(self):
-		self.wall_collision()
-		self.rect_y_collision()
 		self.circle_x+=self.x_speed
 		self.circle_y+=self.y_speed
+		self.wall_collision()
+		self.rect_collision()
 
 	def draw_circle(self):
 		self.circle=[self.circle_x,self.circle_y]
@@ -175,7 +195,6 @@ class Score:
 	def show_score(self):
 		self.prep_score(game)
 		self.screen.blit(self.score_image,self.score_rect)
-
 
 class Gameover:
 	def __init__(self,game):
