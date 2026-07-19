@@ -30,3 +30,9 @@ Pygame
 ## Notes
 
 This repository represents an early stage of my programming journey. The code is not intended to be a showcase of best practices, but rather a record of how I approached problem-solving and game development at the time.
+
+## License
+
+Copyright (c) 2026 Veratic Labs
+
+Licensed under the Apache License 2.0.

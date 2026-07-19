@@ -2,7 +2,7 @@
 Ball Collision Game
 A simple 2D ball collision game built with Python and pygame.
 
-Copyright (c) 2022-2026 Ignaxus
+Copyright (c) 2022-2026 Veratic Labs
 Licensed under the Apache License, Version 2.0
 """
 
